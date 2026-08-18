@@ -5,7 +5,7 @@ CPS_REF ?= master
 
 export IMAGE TAG NAME CPS_REF
 
-.PHONY: help build rebuild run stop restart logs shell verify ps clean distclean
+.PHONY: help build rebuild run stop restart logs shell verify ps status clean distclean
 
 help:
 	@echo "make build      - build the image (CPS_REF=master to pin upstream)"
@@ -15,6 +15,7 @@ help:
 	@echo "make restart    - stop + run (use after editing data/server_settings.lua)"
 	@echo "make logs       - follow the server log"
 	@echo "make shell      - shell inside the running container"
+	@echo "make status     - who is connected right now"
 	@echo "make verify     - check LuaJIT can load socket and ssl"
 	@echo "make clean      - remove container and image"
 	@echo "make distclean  - clean + delete ./data (destroys server state)"
@@ -41,6 +42,13 @@ shell:
 
 ps:
 	podman ps --filter name=$(NAME)
+
+status:
+	@podman ps --filter name=$(NAME) --format 'container: {{.Status}}  {{.Ports}}'
+	@echo '--- established TCP sessions ---'
+	@lsof -nP -iTCP:$(shell grep -oE 'server_port[[:space:]]*=[[:space:]]*[0-9]+' data/server_settings.lua 2>/dev/null | grep -oE '[0-9]+' | head -1) -sTCP:ESTABLISHED 2>/dev/null | tail -n +2 | awk '{print $$9}' || true
+	@echo '--- recent joins / leaves / kicks ---'
+	@podman logs $(NAME) 2>&1 | grep -aiE 'Registered player|Player disconnected|Kick client' | tail -10 || true
 
 verify:
 	podman run --rm $(IMAGE):$(TAG) luajit -e 'print("socket", require("socket")._VERSION); require("ssl"); print("ssl ok")'

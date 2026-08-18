@@ -27,6 +27,7 @@ The server listens on TCP 5555 and its state lives in `./data` (git-ignored).
 | `make stop` | Stop and remove the container |
 | `make restart` | `stop` + `run`, e.g. after editing config |
 | `make logs` | Follow the server output |
+| `make status` | Container state, established client sessions, recent joins/leaves/kicks |
 | `make shell` | Shell inside the running container |
 | `make verify` | Check LuaJIT can load `socket` and `ssl` |
 | `make clean` | Remove container and image |
@@ -82,5 +83,9 @@ public IP with the port. On the LAN, the Mac's local IP plus the port is enough.
   `os.rename("./db/", "./db/")`, which fails with `ENOTDIR` through a symlink.
 - The entrypoint reproduces upstream's `start.sh` restart loop, but writes to
   stdout so `podman logs` works. Set `RESTART_LOOP=0` to run the server once.
+- Clients all appear to the server as the podman bridge address (e.g. `10.88.0.x`)
+  rather than their real LAN address, because the published port is NAT'd. The
+  `Client connected from` log line and the `/banip` command are affected by this;
+  use `make status` or `lsof -nP -iTCP:5555` on the host to see real peer IPs.
 - `plugins_manager.lua` shells out to `find`, which is why the image needs a
   full base rather than a scratch/distroless one.
