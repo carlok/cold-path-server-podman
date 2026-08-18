@@ -8,7 +8,11 @@ DEFAULTS=/opt/defaults
 DATA=/data
 
 # Files the server reads or writes at runtime. These are symlinked into /data.
-PERSIST_FILES="admins.dat banned.dat banned_ip.dat server_settings.lua verification_server"
+# The *.dat log files come from scripts/utils/logger.lua, which appends to
+# "<type>.dat" in the working directory for every type marked file = true in
+# core/server/server_data/log_config.lua.
+PERSIST_FILES="admins.dat banned.dat banned_ip.dat server_settings.lua verification_server
+               chat.dat players.dat error.dat game_data.json"
 
 # Directories the server reads or writes. These stay real directories in the
 # app tree and are bind-mounted from the host by scripts/run.sh: flatdb probes
