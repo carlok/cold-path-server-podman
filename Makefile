@@ -47,8 +47,8 @@ status:
 	@podman ps --filter name=$(NAME) --format 'container: {{.Status}}  {{.Ports}}'
 	@echo '--- established TCP sessions ---'
 	@lsof -nP -iTCP:$(shell grep -oE 'server_port[[:space:]]*=[[:space:]]*[0-9]+' data/server_settings.lua 2>/dev/null | grep -oE '[0-9]+' | head -1) -sTCP:ESTABLISHED 2>/dev/null | tail -n +2 | awk '{print $$9}' || true
-	@echo '--- recent joins / leaves / kicks ---'
-	@podman logs $(NAME) 2>&1 | grep -aiE 'Registered player|Player disconnected|Kick client' | tail -10 || true
+	@echo '--- recent joins / leaves (data/players.dat, always current) ---'
+	@tail -6 data/players.dat 2>/dev/null || echo '(no players yet)'
 
 verify:
 	podman run --rm $(IMAGE):$(TAG) luajit -e 'print("socket", require("socket")._VERSION); require("ssl"); print("ssl ok")'

@@ -102,6 +102,13 @@ major version or the server kicks with *"Your game version is too old or new"*
 (`server.lua:353`). Upstream only publishes `master`, so if the Play Store build
 moves ahead you may have to wait for upstream to catch up.
 
+**`podman logs` used to lag by minutes.** LuaJIT block-buffers stdout when it is a
+pipe, so log lines sat unflushed inside the process while the server was clearly
+running. The entrypoint now starts it as `luajit -e 'io.stdout:setvbuf("line")'
+start.lua`. If you ever see the log go quiet while players are plainly connected,
+check `data/players.dat` and `data/chat.dat` first — those are written with
+open/append/close and are always current.
+
 **`make restart` discards the podman log.** The container is removed and recreated,
 so `podman logs` starts empty. Durable history lives in `./data`: `chat.dat`,
 `players.dat`, `error.dat` (written by `scripts/utils/logger.lua` for every type

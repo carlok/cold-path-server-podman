@@ -55,13 +55,17 @@ if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
 
+# LuaJIT block-buffers stdout when it is a pipe rather than a terminal, which
+# holds log lines back from `podman logs` for minutes. Force line buffering.
+LINEBUF='io.stdout:setvbuf("line")'
+
 if [ "${RESTART_LOOP:-1}" = "0" ]; then
-    exec luajit start.lua
+    exec luajit -e "$LINEBUF" start.lua
 fi
 
 # Mirrors upstream start.sh, but logs to stdout so `podman logs` sees them.
 while :; do
     echo "Start server"
-    luajit start.lua || echo "Server exited with status $? - restarting"
+    luajit -e "$LINEBUF" start.lua || echo "Server exited with status $? - restarting"
     sleep 1
 done
